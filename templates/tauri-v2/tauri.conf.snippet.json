@@ -1,0 +1,13 @@
+{
+  "bundle": {
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "YOUR_TAURI_PUBLIC_KEY",
+      "endpoints": [
+        "https://api.thoon.dev/u/acme/desktop/latest.json?platform={{target}}&arch={{arch}}&currentVersion={{current_version}}"
+      ]
+    }
+  }
+}

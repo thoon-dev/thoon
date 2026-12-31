@@ -1,0 +1,33 @@
+appId: com.example.desktop
+productName: Desktop
+# No spaces, and always the system and processor. electron-updater needs ${version} to find blockmaps.
+artifactName: ${name}-${version}-${os}-${arch}.${ext}
+
+mac:
+  target:
+    - target: zip # electron-updater updates from the .zip
+      arch: [x64, arm64]
+    - target: dmg # for first installs
+      arch: [x64, arm64]
+  hardenedRuntime: true
+  notarize: true
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  signtoolOptions:
+    # As in your certificate. Without it, updates install without a check of who signed them.
+    publisherName: Example Inc.
+
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+
+publish:
+  provider: generic
+  # Or your own domain, such as https://updates.example.com
+  url: https://api.thoon.dev/u/acme/desktop
+  # Object storage answers one range at a time
+  useMultipleRangeRequest: false

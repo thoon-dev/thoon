@@ -1,0 +1,8 @@
+{
+  "project": "desktop",
+  "channel": "stable",
+  "framework": "sparkle",
+  "artifacts": [
+    { "path": "dist/*.zip", "platform": "darwin", "arch": "universal" }
+  ]
+}

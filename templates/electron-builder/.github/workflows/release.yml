@@ -1,0 +1,89 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        runner: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build for macOS
+        if: runner.os == 'macOS'
+        run: npx electron-builder --mac --publish never
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Build for Windows
+        if: runner.os == 'Windows'
+        run: npx electron-builder --win --publish never
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+      - name: Build for Linux
+        if: runner.os == 'Linux'
+        run: npx electron-builder --linux --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            dist/*.zip
+            dist/*.dmg
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.blockmap
+            dist/latest*.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # signs in to Thoon without a stored key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # for release notes from your commits
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+      - name: Install Thoon
+        run: |
+          curl -fsSL https://api.thoon.dev/u/thoon/cli/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # None of these needs an account
+      - name: Check settings, keys and feeds
+        run: |
+          thoon lint
+          thoon audit --strict
+          for feed in release/macOS/latest-mac.yml release/Windows/latest.yml release/Linux/latest-linux.yml; do
+            thoon lint --feed "$feed"
+          done
+      # Thoon writes its own latest*.yml, so those files are not uploaded
+      - uses: thoon-dev/thoon/actions/release@v1
+        with:
+          workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
+          policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}
+          project: desktop
+          # Set the variable THOON_ROLLOUT to 100 for your first release
+          rollout-percentage: ${{ vars.THOON_ROLLOUT || '5' }}
+          files: |
+            release/**/*.zip
+            release/**/*.dmg
+            release/**/*.exe
+            release/**/*.AppImage
+            release/**/*.blockmap

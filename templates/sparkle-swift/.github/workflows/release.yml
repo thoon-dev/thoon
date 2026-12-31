@@ -1,0 +1,117 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+env:
+  SCHEME: MyApp # your Xcode scheme, and the name of the .app
+  SPARKLE_VERSION: 2.11.2
+  SPARKLE_SHA256: 5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528
+
+jobs:
+  release:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+      id-token: write # signs in to Thoon without a stored key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # for release notes from your commits
+
+      - name: Check settings and keys
+        run: |
+          curl -fsSL https://api.thoon.dev/u/thoon/cli/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/thoon" lint
+          "$HOME/.local/bin/thoon" audit --strict
+
+      - name: Import the Developer ID certificate
+        env:
+          CERTIFICATE_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/build.keychain-db"
+          password="$(uuidgen)"
+          printf '%s' "$CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" \
+            -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+
+      - name: Archive and export
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          xcodebuild archive -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=macOS' -archivePath "build/$SCHEME.xcarchive" \
+            ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO ENABLE_HARDENED_RUNTIME=YES \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Developer ID Application' \
+            DEVELOPMENT_TEAM="$TEAM_ID"
+          plutil -create xml1 build/ExportOptions.plist
+          plutil -insert method -string developer-id build/ExportOptions.plist
+          plutil -insert signingStyle -string manual build/ExportOptions.plist
+          plutil -insert teamID -string "$TEAM_ID" build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath "build/$SCHEME.xcarchive" \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/export
+
+      - name: Read the version
+        id: app
+        run: |
+          plist="$PWD/build/export/$SCHEME.app/Contents/Info.plist"
+          version="$(plutil -extract CFBundleShortVersionString raw "$plist")"
+          build="$(plutil -extract CFBundleVersion raw "$plist")"
+          if [ "$version" != "${GITHUB_REF_NAME#v}" ]; then
+            echo "::error::The app is $version, but the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "ZIP=dist/$SCHEME-$version-universal.zip" >> "$GITHUB_ENV"
+
+      - name: Notarize and staple
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          app="build/export/$SCHEME.app"
+          ditto -c -k --keepParent "$app" build/notarize.zip
+          xcrun notarytool submit build/notarize.zip --wait \
+            --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$TEAM_ID"
+          xcrun stapler staple "$app"
+          mkdir -p dist
+          ditto -c -k --keepParent "$app" "$ZIP"
+
+      # Last, because any later change to the .zip breaks the signature
+      - name: Sign for Sparkle
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          mkdir -p build/sparkle
+          curl -fsSL -o build/sparkle.tar.xz \
+            "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz"
+          echo "$SPARKLE_SHA256  build/sparkle.tar.xz" | shasum -a 256 --check
+          tar -xf build/sparkle.tar.xz -C build/sparkle
+          printf '%s' "$SPARKLE_PRIVATE_KEY" |
+            build/sparkle/bin/sign_update --ed-key-file - -p "$ZIP" > "$ZIP.sig"
+          public_key="$(plutil -extract SUPublicEDKey raw "build/export/$SCHEME.app/Contents/Info.plist")"
+          thoon lint --sparkle-pubkey "$public_key" "$ZIP"
+
+      # Uploads the .sig as sparkle:edSignature. Thoon writes appcast.xml.
+      - uses: thoon-dev/thoon/actions/release@v1
+        with:
+          workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
+          policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}
+          project: desktop
+          build-number: ${{ steps.app.outputs.build }}
+          platform: darwin
+          arch: universal
+          # Set the variable THOON_ROLLOUT to 100 for your first release
+          rollout-percentage: ${{ vars.THOON_ROLLOUT || '5' }}
+          files: |
+            dist/*.zip
+            dist/*.zip.sig

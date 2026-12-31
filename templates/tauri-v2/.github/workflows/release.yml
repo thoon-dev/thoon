@@ -1,0 +1,83 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Thoon
+        run: |
+          curl -fsSL https://api.thoon.dev/u/thoon/cli/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # Neither command needs an account
+      - run: thoon lint --strict
+      - run: thoon audit --strict
+
+  build:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-latest, target: aarch64-apple-darwin }
+          - { runner: macos-latest, target: x86_64-apple-darwin }
+          - { runner: windows-latest, target: x86_64-pc-windows-msvc }
+          - { runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: rustup target add ${{ matrix.target }}
+      - run: npm ci
+      # Add your Apple and Windows signing settings here. Tauri's key does not replace them.
+      - run: npx tauri build --target ${{ matrix.target }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      # Thoon reads the platform and processor from the artifact's name
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz*
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe*
+            src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # signs in to Thoon without a stored key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # for release notes from your commits
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - uses: thoon-dev/thoon/actions/release@v1
+        with:
+          workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
+          policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}
+          project: desktop
+          # Set the variable THOON_ROLLOUT to 100 for your first release
+          rollout-percentage: ${{ vars.THOON_ROLLOUT || '5' }}
+          files: |
+            dist/**/*.app.tar.gz
+            dist/**/*-setup.exe
+            dist/**/*.AppImage
+            dist/**/*.sig

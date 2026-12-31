@@ -1,0 +1,7 @@
+<!-- Add these keys inside the top-level <dict> of Info.plist -->
+<key>SUFeedURL</key>
+<string>https://api.thoon.dev/u/acme/desktop/appcast.xml</string>
+<key>SUPublicEDKey</key>
+<string>YOUR_SPARKLE_PUBLIC_KEY</string>
+<key>SUEnableAutomaticChecks</key>
+<true/>

@@ -1,0 +1,68 @@
+name: 'Thoon Updater Check'
+description: 'Lint desktop & CLI updater configs, audit for leaked signing keys, and verify live update feeds — no account required.'
+branding:
+  icon: 'check-circle'
+  color: 'blue'
+
+inputs:
+  working-directory:
+    description: 'Folder of the app, relative to the repository. Settings and keys are looked for in it and below'
+    required: false
+    default: '.'
+  feed:
+    description: 'Feed file to check, such as dist/latest.yml or appcast.xml. Relative to working-directory'
+    required: false
+  live-url:
+    description: 'Address of a public feed to check as apps get it, including that each file downloads. Must use https://'
+    required: false
+  audit-keys:
+    description: 'Look for private signing keys and secrets that are in the repository'
+    required: false
+    default: 'true'
+  sarif-file:
+    description: 'Where to write the findings as SARIF 2.1.0 for GitHub Code Scanning. Relative to the repository'
+    required: false
+  fail-on-warnings:
+    description: 'Fail on warnings too'
+    required: false
+    default: 'false'
+  write-summary:
+    description: 'Write the result to the summary of the job'
+    required: false
+    default: 'true'
+
+outputs:
+  ok:
+    description: 'true when the check passed, otherwise false'
+    value: ${{ steps.check.outputs.ok }}
+  errors:
+    description: 'Number of errors'
+    value: ${{ steps.check.outputs.errors }}
+  warnings:
+    description: 'Number of warnings'
+    value: ${{ steps.check.outputs.warnings }}
+  format:
+    description: 'Format of the feed, such as electron, tauri or sparkle. Empty when no feed was checked or recognized'
+    value: ${{ steps.check.outputs.format }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.5.0
+
+    - id: check
+      shell: bash
+      # Not in the checked repository, whose bunfig.toml and .env Bun would load
+      working-directory: ${{ github.action_path }}
+      env:
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_FEED: ${{ inputs.feed }}
+        INPUT_LIVE_URL: ${{ inputs.live-url }}
+        INPUT_AUDIT_KEYS: ${{ inputs.audit-keys }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_FAIL_ON_WARNINGS: ${{ inputs.fail-on-warnings }}
+        INPUT_WRITE_SUMMARY: ${{ inputs.write-summary }}
+      run: bun run dist/index.mjs

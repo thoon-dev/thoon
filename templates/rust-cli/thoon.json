@@ -1,0 +1,8 @@
+{
+  "project": "mytool",
+  "channel": "stable",
+  "framework": "cargo_dist",
+  "artifacts": [
+    "dist/*.{tar.gz,zip}"
+  ]
+}

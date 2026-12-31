@@ -1,0 +1,8 @@
+{
+  "project": "desktop",
+  "channel": "stable",
+  "framework": "tauri",
+  "artifacts": [
+    "src-tauri/target/**/bundle/**/*.{app.tar.gz,AppImage,exe,sig}"
+  ]
+}

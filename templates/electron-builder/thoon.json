@@ -1,0 +1,8 @@
+{
+  "project": "desktop",
+  "channel": "stable",
+  "framework": "electron",
+  "artifacts": [
+    "dist/*.{zip,dmg,exe,AppImage,blockmap}"
+  ]
+}

@@ -1,0 +1,162 @@
+name: 'Thoon Release'
+description: 'Upload signed builds, write release notes from git, and publish the release to your update feed.'
+branding:
+  icon: 'upload-cloud'
+  color: 'blue'
+
+inputs:
+  workspace-id:
+    description: 'Thoon workspace ID for keyless OIDC authentication (audience = thoon://t/<workspace-id>)'
+    required: false
+  policy-id:
+    description: 'Thoon OIDC policy ID for keyless CI/CD authentication'
+    required: false
+  oidc-token:
+    description: 'Optional pre-minted OIDC ID token (for non-GitHub CI providers or custom OIDC)'
+    required: false
+  api-key:
+    description: 'Thoon API key. Used only when workspace-id and policy-id are not both set; it is never a fallback for a failed OIDC sign-in'
+    required: false
+  api-url:
+    description: 'Thoon API base URL. Must use https://, except on localhost'
+    required: false
+    default: 'https://api.thoon.dev'
+  project:
+    description: 'Thoon project ID (prj_...) or project slug'
+    required: true
+  version:
+    description: 'Release version, such as 1.4.0. A leading v is removed. Defaults to the tag; required when the workflow does not run on a tag'
+    required: false
+  build-number:
+    description: 'Optional build number for Sparkle <sparkle:version> when distinct from marketing version (e.g. CFBundleVersion)'
+    required: false
+  channel:
+    description: 'Release channel'
+    required: false
+    default: 'stable'
+  files:
+    description: 'Newline- or comma-separated file globs for release binaries and their .sig/.minisig/.blockmap sidecars. A leading ! excludes files. Required unless finalize is true. Feeds, checksums and SBOMs are skipped'
+    required: false
+  optional-files:
+    description: 'Like files, but a pattern that matches nothing is not an error'
+    required: false
+  if-no-files-found:
+    description: 'What to do when any pattern in files matches nothing: error, warn or ignore. If no pattern matches at all, warn and ignore let an append step succeed without uploading; other modes still fail'
+    required: false
+    default: 'error'
+  platform:
+    description: 'Platform of every matched file: darwin, windows, linux or any. Overrides detection from the path'
+    required: false
+  arch:
+    description: 'Architecture of every matched file: aarch64, x86_64, x86, universal, armv7 or armhf. Overrides detection from the path'
+    required: false
+  stage-only:
+    description: 'Create the release as a draft instead of publishing it'
+    required: false
+  append:
+    description: 'Add assets to a draft, creating it if needed. For parallel matrix jobs; never publishes, so follow with one finalize job'
+    required: false
+    default: 'false'
+  finalize:
+    description: 'Publish the existing draft for this version and channel. Takes no files'
+    required: false
+    default: 'false'
+  expected-targets:
+    description: 'With finalize: platform:arch pairs that must have an artifact before publishing, such as darwin:aarch64, windows:x86_64'
+    required: false
+  component:
+    description: 'Component the files belong to: main (default), samples, daemon, cli, driver, plugin, updater or firmware'
+    required: false
+  delta-from:
+    description: 'Previous version the matched files patch from. Marks every matched binary as a delta, so upload full builds in a separate append step'
+    required: false
+  min-os:
+    description: 'Optional minimum OS version requirement for uploaded assets'
+    required: false
+  allow-version-mismatch:
+    description: 'Publish files even if their names show another version'
+    required: false
+    default: 'false'
+  rollout-percentage:
+    description: 'Initial rollout percentage (0-100). Defaults to 100, or to the value stored on the draft when finalizing'
+    required: false
+  min-version:
+    description: 'Minimum version to update from. Older copies are offered an earlier release first'
+    required: false
+  manual-below:
+    description: 'Tell copies older than this version to download the installer'
+    required: false
+  critical:
+    description: 'Mark release as critical (requires rollout-percentage=100)'
+    required: false
+    default: 'false'
+  notes:
+    description: 'Explicit release notes Markdown (overrides changelog generation). Set it on the jobs that create the draft, not on finalize'
+    required: false
+  generate-changelog:
+    description: 'Generate Markdown release notes from git commits when notes is empty. Needs fetch-depth: 0 on actions/checkout'
+    required: false
+    default: 'true'
+  changelog-mode:
+    description: 'Changelog mode: public (redacts emails and home paths from commit subjects) or deep (subjects unchanged)'
+    required: false
+    default: 'public'
+
+outputs:
+  release-id:
+    description: 'Thoon release ID. Empty when the status is skipped'
+    value: ${{ steps.release.outputs.release-id }}
+  version:
+    description: 'Published or staged version'
+    value: ${{ steps.release.outputs.version }}
+  channel:
+    description: 'Target release channel'
+    value: ${{ steps.release.outputs.channel }}
+  status:
+    description: 'Release status: published, draft, or skipped when an append step had nothing to upload'
+    value: ${{ steps.release.outputs.status }}
+  changelog:
+    description: 'Generated or provided release notes'
+    value: ${{ steps.release.outputs.changelog }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.5.0
+
+    - id: release
+      shell: bash
+      env:
+        INPUT_WORKSPACE_ID: ${{ inputs.workspace-id }}
+        INPUT_POLICY_ID: ${{ inputs.policy-id }}
+        INPUT_OIDC_TOKEN: ${{ inputs.oidc-token }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+        INPUT_PROJECT: ${{ inputs.project }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_BUILD_NUMBER: ${{ inputs.build-number }}
+        INPUT_CHANNEL: ${{ inputs.channel }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_OPTIONAL_FILES: ${{ inputs.optional-files }}
+        INPUT_IF_NO_FILES_FOUND: ${{ inputs.if-no-files-found }}
+        INPUT_PLATFORM: ${{ inputs.platform }}
+        INPUT_ARCH: ${{ inputs.arch }}
+        INPUT_STAGE_ONLY: ${{ inputs.stage-only }}
+        INPUT_APPEND: ${{ inputs.append }}
+        INPUT_FINALIZE: ${{ inputs.finalize }}
+        INPUT_EXPECTED_TARGETS: ${{ inputs.expected-targets }}
+        INPUT_COMPONENT: ${{ inputs.component }}
+        INPUT_DELTA_FROM: ${{ inputs.delta-from }}
+        INPUT_MIN_OS: ${{ inputs.min-os }}
+        INPUT_ALLOW_VERSION_MISMATCH: ${{ inputs.allow-version-mismatch }}
+        INPUT_ROLLOUT_PERCENTAGE: ${{ inputs.rollout-percentage }}
+        INPUT_MIN_VERSION: ${{ inputs.min-version }}
+        INPUT_MANUAL_BELOW: ${{ inputs.manual-below }}
+        INPUT_CRITICAL: ${{ inputs.critical }}
+        INPUT_NOTES: ${{ inputs.notes }}
+        INPUT_GENERATE_CHANGELOG: ${{ inputs.generate-changelog }}
+        INPUT_CHANGELOG_MODE: ${{ inputs.changelog-mode }}
+      run: bun run "$GITHUB_ACTION_PATH/dist/index.mjs"

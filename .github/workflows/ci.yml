@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # As other repositories use them: from the tag, without this repository's files
+  check:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        uses: thoon-dev/thoon/actions/check@v1
+        with:
+          working-directory: templates/electron-builder
+      - shell: bash
+        run: test "${{ steps.check.outputs.ok }}" = true
+
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # Nothing matches, so it ends before it signs in or uploads
+      - id: release
+        uses: thoon-dev/thoon/actions/release@v1
+        with:
+          project: demo
+          api-key: unused
+          version: 1.0.0
+          append: true
+          files: none/*
+          if-no-files-found: ignore
+      - run: test "${{ steps.release.outputs.status }}" = skipped

@@ -1,0 +1,81 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  BIN: mytool # the name of your binary
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-latest, target: aarch64-apple-darwin }
+          - { runner: macos-latest, target: x86_64-apple-darwin }
+          # Static builds, which run on Alpine and on glibc systems
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { runner: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the musl compiler
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      # Add macOS and Windows code signing here, before packing
+      - name: Pack
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          name="$BIN-${GITHUB_REF_NAME#v}-$TARGET"
+          mkdir dist
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a "dist/$name.zip" "./target/$TARGET/release/$BIN.exe"
+          else
+            tar -czf "dist/$name.tar.gz" -C "target/$TARGET/release" "$BIN"
+          fi
+          cd dist
+          if command -v sha256sum > /dev/null; then sha256sum -- *; else shasum -a 256 -- *; fi > "$RUNNER_TEMP/sum"
+          mv "$RUNNER_TEMP/sum" "$name.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          if-no-files-found: error
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # signs in to Thoon without a stored key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # for release notes from your commits
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Check the archives
+        working-directory: dist
+        run: sha256sum --check --strict -- *.sha256
+      - uses: thoon-dev/thoon/actions/release@v1
+        with:
+          workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
+          policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}
+          project: mytool
+          files: |
+            dist/*.tar.gz
+            dist/*.zip
