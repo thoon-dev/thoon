@@ -11,13 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Thoon
-        run: |
-          curl -fsSL https://api.thoon.dev/u/thoon/cli/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      # Neither command needs an account
-      - run: thoon lint --strict
-      - run: thoon audit --strict
+        with:
+          persist-credentials: false
+      # Needs no account or CLI download
+      - uses: thoon-dev/thoon/actions/check@v1
+        with:
+          fail-on-warnings: true
 
   build:
     needs: check
@@ -31,6 +30,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -66,9 +67,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # for release notes from your commits
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           path: dist
+      # Set api-url: https://thoon-api.thoon.workers.dev until api.thoon.dev is live
       - uses: thoon-dev/thoon/actions/release@v1
         with:
           workspace-id: ${{ vars.THOON_WORKSPACE_ID }}

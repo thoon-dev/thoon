@@ -26,7 +26,7 @@ Put the public key in `SUPublicEDKey`. Save the contents of `sparkle.key` as the
 [Install the CLI](https://thoon-docs.thoon.workers.dev/quickstart#1-install-the-cli), then run:
 
 ```bash
-thoon init
+thoon init --config
 ```
 
 It signs you in, creates or picks the project, and shows the change to `SUFeedURL` before it writes anything. If your project is not called `desktop`, change it in `thoon.json` and the workflow.
@@ -72,6 +72,23 @@ curl https://api.thoon.dev/u/acme/desktop/appcast.xml
 Look for an `<enclosure>` with `sparkle:edSignature`.
 
 Delete `THOON_ROLLOUT` afterwards. Each later release then starts with 5% of devices. Widen it with `thoon rollout 1.1.0 100`, or stop it with `thoon halt 1.1.0`. Sparkle sends no device ID by itself, so [add one](https://thoon-docs.thoon.workers.dev/updaters/sparkle#send-a-device-id) before you rely on small percentages.
+
+## Check pull requests
+
+Add `.github/workflows/updater-check.yml` to lint updater settings and audit for leaked keys on every PR (no account required):
+
+```yaml
+name: Updater check
+on: [pull_request]
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: thoon-dev/thoon/actions/check@v1
+```
 
 ## Leave
 

@@ -82,6 +82,23 @@ thoon distribute check
 
 These files name download addresses that must not expire, so first connect a bucket with a [permanent address](https://thoon-docs.thoon.workers.dev/hosting/storage#permanent-addresses-for-package-managers).
 
+## Check pull requests
+
+Add `.github/workflows/updater-check.yml` to lint updater settings and audit for leaked keys on every PR (no account required):
+
+```yaml
+name: Updater check
+on: [pull_request]
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: thoon-dev/thoon/actions/check@v1
+```
+
 ## Leave
 
 ```bash

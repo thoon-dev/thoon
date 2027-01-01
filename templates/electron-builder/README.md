@@ -86,6 +86,23 @@ Delete `THOON_ROLLOUT` afterwards. Each later release then starts with 5% of dev
 
 Keep the `.blockmap` files in every release. `electron-updater` compares the old and the new one to download only what changed.
 
+## Check pull requests
+
+Add `.github/workflows/updater-check.yml` to lint updater settings and audit for leaked keys on every PR (no account required):
+
+```yaml
+name: Updater check
+on: [pull_request]
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: thoon-dev/thoon/actions/check@v1
+```
+
 ## Leave
 
 ```bash

@@ -27,7 +27,9 @@ Rules for the whole task:
 | `forge.config.*` | Electron's built-in `autoUpdater` | JSON on macOS, `RELEASES` on Windows |
 | `SUFeedURL` in `Info.plist` or the Xcode project | Sparkle 2 | `appcast.xml` |
 | The `Velopack` package, or `vpk` in a build script | Velopack | `releases.win.json`, `releases.osx.json`, `releases.linux.json` |
+| `Squirrel.Windows` / `UpdateManager` or `-full.nupkg` + `RELEASES` | Squirrel.Windows | `RELEASES` |
 | `Cargo.toml`, `go.mod` or `.goreleaser.yaml`, without any of the above | CLI installer | `install.sh`, `install.ps1` |
+| Custom update loop or `generic.json` / Thoon SDK (`thoon-*`) | Custom updater | `generic.json` |
 
 Check Tauri before Cargo: a Tauri app has both files. Then find the feed address, the version the app reports, and the CI job that builds releases.
 
@@ -43,7 +45,9 @@ The private key stays on the build machine or in a CI secret. An update host nee
 | `electron-updater`, Windows | Authenticode, only if the app knows its `publisherName` | `win.signtoolOptions.publisherName` is set |
 | `electron-updater`, Linux AppImage | Nothing. The SHA-512 in the feed only finds damaged files. | Few people can change the feed |
 | Velopack | Authenticode or Apple code signing, from `vpk`'s signing options | The app inside the package is signed |
+| Squirrel.Windows | Authenticode on the app inside `-full.nupkg` (SHA-1 in `RELEASES` only checks integrity) | Sign executables before running `Squirrel --releasify` |
 | `install.sh`, `install.ps1` | Nothing. The SHA-256 comes from the same server as the script. | Sign archives with minisign if users need proof |
+| Custom updater (`generic.json`) | Verify SHA-256 over HTTPS, plus an Ed25519/minisign signature if untrusted mirrors are possible | Enforce `https://` on both feed and asset URLs before downloading |
 
 Look for keys in the repository:
 
@@ -66,17 +70,46 @@ thoon lint --tauri-pubkey "$PUBKEY" 'dist/*.AppImage'   # signatures of built fi
 
 Add `--json` for output you can parse, and `--strict` to fail on warnings. `--live` does not check hashes or signatures.
 
-Install the CLI after asking the user:
+### PR checks in GitHub Actions
 
-```bash
-curl -fsSL https://api.thoon.dev/u/thoon/cli/install.sh | sh      # macOS and Linux
-irm https://api.thoon.dev/u/thoon/cli/install.ps1 | iex           # Windows
+Add `thoon-dev/thoon/actions/check@v1` to pull requests to lint updater configs, audit for leaked signing keys, and optionally upload SARIF 2.1.0 findings to GitHub Code Scanning — no account or CLI download required:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    persist-credentials: false
+- uses: thoon-dev/thoon/actions/check@v1
+  with:
+    fail-on-warnings: true
+    sarif-file: thoon.sarif # optional, for github/codeql-action/upload-sarif
 ```
 
-Without the CLI, use https://thoon.dev/lint in a browser, or send a public address:
+### Install the CLI
+
+> **Preview host note:** While `api.thoon.dev` DNS is pending, set `THOON_API_URL=https://thoon-api.thoon.workers.dev` for the CLI and `api-url: https://thoon-api.thoon.workers.dev` for `actions/release@v1`.
+
+Ask the user before installing. Download a verified binary from [GitHub Releases](https://github.com/thoon-dev/thoon/releases/latest) (recommended while `api.thoon.dev` is pending):
 
 ```bash
-curl -X POST https://api.thoon.dev/lint \
+curl -fLO https://github.com/thoon-dev/thoon/releases/latest/download/thoon-darwin-arm64
+curl -fLO https://github.com/thoon-dev/thoon/releases/latest/download/SHA256SUMS.txt
+shasum -a 256 -c --ignore-missing SHA256SUMS.txt
+install -m 755 thoon-darwin-arm64 ~/.local/bin/thoon
+```
+
+Or use the installer script once `api.thoon.dev` is live (or substitute `https://thoon-api.thoon.workers.dev`):
+
+```bash
+curl -fsSL https://thoon-api.thoon.workers.dev/u/thoon/cli/install.sh | sh   # macOS and Linux
+irm https://thoon-api.thoon.workers.dev/u/thoon/cli/install.ps1 | iex        # Windows
+```
+
+Keep an existing CLI binary up to date with `thoon self-update`.
+
+Without the CLI, send a public address to the lint endpoint:
+
+```bash
+curl -X POST "${THOON_API_URL:-https://thoon-api.thoon.workers.dev}/lint" \
   -H "Content-Type: application/json" \
   -d '{"url":"https://example.com/latest.json"}'
 ```
@@ -107,8 +140,19 @@ thoon publish --version 1.5.0 --rollout 5    # later ones can start small
 
 - `thoon init` needs `--yes` when there is no terminal. Show the user the diff before you pass it.
 - In GitHub Actions, use `thoon-dev/thoon/actions/release@v1` with `id-token: write`.
-- Automatic halts need start and crash reports from the app. Without them, watch the release yourself.
-- To work with releases as tools, use `thoon mcp` or the remote server at `https://api.thoon.dev/mcp`.
+- Other CLI workflows: `thoon distribute` (generate Homebrew, Scoop, and WinGet manifests), `thoon migrate` (import existing releases), `thoon skew` (inspect version skew across channels), and `thoon self-update`.
+- To work with releases as tools, use `thoon mcp` or the remote server at `${THOON_API_URL:-https://thoon-api.thoon.workers.dev}/mcp`.
+- Machine-readable docs for coding agents: https://thoon-docs.thoon.workers.dev/llms.txt and https://thoon-docs.thoon.workers.dev/llms-integrate.txt.
+
+### Crash Guard telemetry & SDKs
+
+Automatic halts need start and crash reports from the app (`X-Device-Id` header + JSON `{version, channel, platform, arch}`):
+
+- Healthy launch: `POST /c/:project/boot-ok?org=:workspace`
+- Crash report: `POST /c/:project?org=:workspace` (with `errorType`, `message`)
+
+Native updaters work without an SDK, or use one of the 9 standalone Thoon SDKs for Crash Guard and custom `generic.json` update loops:
+`thoon-ts`, `thoon-go`, `thoon-rs`, `thoon-swift`, `thoon-dotnet`, `thoon-python`, `thoon-dart`, `thoon-java`, `thoon-cpp` (all under `https://github.com/thoon-dev`).
 
 **Either way**, build a domain the user owns into the app, such as `https://updates.example.com`. The host can then change without a new build. On Thoon's Free plan this takes a small reverse proxy: https://thoon-docs.thoon.workers.dev/hosting/custom-domain#day-0-custom-domain-on-free-reverse-proxy
 

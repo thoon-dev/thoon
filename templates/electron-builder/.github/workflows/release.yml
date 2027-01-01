@@ -14,6 +14,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -58,22 +60,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # for release notes from your commits
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           path: release
-      - name: Install Thoon
-        run: |
-          curl -fsSL https://api.thoon.dev/u/thoon/cli/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       # None of these needs an account
-      - name: Check settings, keys and feeds
-        run: |
-          thoon lint
-          thoon audit --strict
-          for feed in release/macOS/latest-mac.yml release/Windows/latest.yml release/Linux/latest-linux.yml; do
-            thoon lint --feed "$feed"
-          done
+      - name: Check settings and keys
+        uses: thoon-dev/thoon/actions/check@v1
+      - name: Check macOS feed
+        uses: thoon-dev/thoon/actions/check@v1
+        with:
+          feed: release/macOS/latest-mac.yml
+          audit-keys: false
+      - name: Check Windows feed
+        uses: thoon-dev/thoon/actions/check@v1
+        with:
+          feed: release/Windows/latest.yml
+          audit-keys: false
+      - name: Check Linux feed
+        uses: thoon-dev/thoon/actions/check@v1
+        with:
+          feed: release/Linux/latest-linux.yml
+          audit-keys: false
       # Thoon writes its own latest*.yml, so those files are not uploaded
+      # Set api-url: https://thoon-api.thoon.workers.dev until api.thoon.dev is live
       - uses: thoon-dev/thoon/actions/release@v1
         with:
           workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
