@@ -2,7 +2,7 @@
 
 Publish updates for desktop and command-line apps: Tauri, Electron, Sparkle, Velopack, and install scripts. This repository has the CLI binaries, the GitHub Actions, the agent skill and the starter templates.
 
-[Docs](https://thoon-docs.thoon.workers.dev) · [SDKs](https://github.com/thoon-dev/sdks) · [Go SDK](https://github.com/thoon-dev/thoon-sdk-go) · [Examples](https://github.com/thoon-dev/examples)
+[Docs](https://thoon-docs.thoon.workers.dev) · [SDKs](#sdks) · [Examples](https://github.com/thoon-dev/examples)
 
 ## CLI
 
@@ -75,6 +75,22 @@ npx skills add thoon-dev/thoon
 | [`electron-builder`](templates/electron-builder) | Electron with `electron-updater` |
 | [`sparkle-swift`](templates/sparkle-swift) | macOS apps with Sparkle 2 |
 | [`rust-cli`](templates/rust-cli) | Command-line tools in Rust |
+
+## SDKs
+
+Experimental, and optional: the updater you already have works without one.
+
+| Language | Repository |
+| --- | --- |
+| TypeScript | [`thoon-ts`](https://github.com/thoon-dev/thoon-ts) |
+| Go | [`thoon-go`](https://github.com/thoon-dev/thoon-go) |
+| Rust | [`thoon-rs`](https://github.com/thoon-dev/thoon-rs) |
+| Swift | [`thoon-swift`](https://github.com/thoon-dev/thoon-swift) |
+| Python | [`thoon-python`](https://github.com/thoon-dev/thoon-python) |
+| .NET | [`thoon-dotnet`](https://github.com/thoon-dev/thoon-dotnet) |
+| Dart and Flutter | [`thoon-dart`](https://github.com/thoon-dev/thoon-dart) |
+| Java and Kotlin | [`thoon-java`](https://github.com/thoon-dev/thoon-java) |
+| C++ | [`thoon-cpp`](https://github.com/thoon-dev/thoon-cpp) |
 
 ## License
 
