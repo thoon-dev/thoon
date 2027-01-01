@@ -10,11 +10,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # Needs no account or CLI download
-      - uses: thoon-dev/thoon/actions/check@v1
+      - uses: thoon-dev/thoon/actions/check@main
         with:
           fail-on-warnings: true
 
@@ -29,12 +29,15 @@ jobs:
           - { runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
       - name: Install Linux libraries
         if: runner.os == 'Linux'
         run: |
@@ -48,7 +51,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       # Thoon reads the platform and processor from the artifact's name
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
           if-no-files-found: error
@@ -64,15 +67,14 @@ jobs:
       contents: read
       id-token: write # signs in to Thoon without a stored key
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # for release notes from your commits
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
-      # Set api-url: https://thoon-api.thoon.workers.dev until api.thoon.dev is live
-      - uses: thoon-dev/thoon/actions/release@v1
+      - uses: thoon-dev/thoon/actions/release@main
         with:
           workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
           policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}

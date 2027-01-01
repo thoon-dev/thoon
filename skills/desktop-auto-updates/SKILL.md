@@ -72,13 +72,13 @@ Add `--json` for output you can parse, and `--strict` to fail on warnings. `--li
 
 ### PR checks in GitHub Actions
 
-Add `thoon-dev/thoon/actions/check@v1` to pull requests to lint updater configs, audit for leaked signing keys, and optionally upload SARIF 2.1.0 findings to GitHub Code Scanning — no account or CLI download required:
+Add `thoon-dev/thoon/actions/check@main` to pull requests to lint updater configs, audit for leaked signing keys, and optionally upload SARIF 2.1.0 findings to GitHub Code Scanning — no account or CLI download required:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: thoon-dev/thoon/actions/check@v1
+- uses: thoon-dev/thoon/actions/check@main
   with:
     fail-on-warnings: true
     sarif-file: thoon.sarif # optional, for github/codeql-action/upload-sarif
@@ -86,9 +86,14 @@ Add `thoon-dev/thoon/actions/check@v1` to pull requests to lint updater configs,
 
 ### Install the CLI
 
-> **Preview host note:** While `api.thoon.dev` DNS is pending, set `THOON_API_URL=https://thoon-api.thoon.workers.dev` for the CLI and `api-url: https://thoon-api.thoon.workers.dev` for `actions/release@v1`.
+Ask the user before installing. Use the installer script:
 
-Ask the user before installing. Download a verified binary from [GitHub Releases](https://github.com/thoon-dev/thoon/releases/latest) (recommended while `api.thoon.dev` is pending):
+```bash
+curl -fsSL https://api.thoon.dev/u/thoon/cli/install.sh | sh   # macOS and Linux
+irm https://api.thoon.dev/u/thoon/cli/install.ps1 | iex        # Windows
+```
+
+Or download a verified binary directly from [GitHub Releases](https://github.com/thoon-dev/thoon/releases/latest):
 
 ```bash
 curl -fLO https://github.com/thoon-dev/thoon/releases/latest/download/thoon-darwin-arm64
@@ -97,19 +102,12 @@ shasum -a 256 -c --ignore-missing SHA256SUMS.txt
 install -m 755 thoon-darwin-arm64 ~/.local/bin/thoon
 ```
 
-Or use the installer script once `api.thoon.dev` is live (or substitute `https://thoon-api.thoon.workers.dev`):
-
-```bash
-curl -fsSL https://thoon-api.thoon.workers.dev/u/thoon/cli/install.sh | sh   # macOS and Linux
-irm https://thoon-api.thoon.workers.dev/u/thoon/cli/install.ps1 | iex        # Windows
-```
-
 Keep an existing CLI binary up to date with `thoon self-update`.
 
 Without the CLI, send a public address to the lint endpoint:
 
 ```bash
-curl -X POST "${THOON_API_URL:-https://thoon-api.thoon.workers.dev}/lint" \
+curl -X POST https://api.thoon.dev/lint \
   -H "Content-Type: application/json" \
   -d '{"url":"https://example.com/latest.json"}'
 ```
@@ -129,7 +127,7 @@ thoon export-static --from-dir ./dist --version 1.4.0 --with-files \
 
 Upload `./public` to the server behind `--base-url`, which must use `https://`.
 
-**A Thoon project**, for staged rollouts, halting a release, and publishing from CI without a stored key. The Free plan has limits on checks, downloads and automatic halts: https://thoon-docs.thoon.workers.dev/reference/plans
+**A Thoon project**, for staged rollouts, halting a release, and publishing from CI without a stored key. The Free plan has limits on checks, downloads and automatic halts: https://docs.thoon.dev/reference/plans
 
 ```bash
 thoon init                                   # shows the address change as a diff, and asks
@@ -139,10 +137,10 @@ thoon publish --version 1.5.0 --rollout 5    # later ones can start small
 ```
 
 - `thoon init` needs `--yes` when there is no terminal. Show the user the diff before you pass it.
-- In GitHub Actions, use `thoon-dev/thoon/actions/release@v1` with `id-token: write`.
+- In GitHub Actions, use `thoon-dev/thoon/actions/release@main` with `id-token: write`.
 - Other CLI workflows: `thoon distribute` (generate Homebrew, Scoop, and WinGet manifests), `thoon migrate` (import existing releases), `thoon skew` (inspect version skew across channels), and `thoon self-update`.
-- To work with releases as tools, use `thoon mcp` or the remote server at `${THOON_API_URL:-https://thoon-api.thoon.workers.dev}/mcp`.
-- Machine-readable docs for coding agents: https://thoon-docs.thoon.workers.dev/llms.txt and https://thoon-docs.thoon.workers.dev/llms-integrate.txt.
+- To work with releases as tools, use `thoon mcp` or the remote server at `https://api.thoon.dev/mcp`.
+- Machine-readable docs for coding agents: https://docs.thoon.dev/llms.txt and https://docs.thoon.dev/llms-integrate.txt.
 
 ### Crash Guard telemetry & SDKs
 
@@ -154,7 +152,7 @@ Automatic halts need start and crash reports from the app (`X-Device-Id` header 
 Native updaters work without an SDK, or use one of the 9 standalone Thoon SDKs for Crash Guard and custom `generic.json` update loops:
 `thoon-ts`, `thoon-go`, `thoon-rs`, `thoon-swift`, `thoon-dotnet`, `thoon-python`, `thoon-dart`, `thoon-java`, `thoon-cpp` (all under `https://github.com/thoon-dev`).
 
-**Either way**, build a domain the user owns into the app, such as `https://updates.example.com`. The host can then change without a new build. On Thoon's Free plan this takes a small reverse proxy: https://thoon-docs.thoon.workers.dev/hosting/custom-domain#day-0-custom-domain-on-free-reverse-proxy
+**Either way**, build a domain the user owns into the app, such as `https://updates.example.com`. The host can then change without a new build. On Thoon's Free plan this takes a small reverse proxy: https://docs.thoon.dev/hosting/custom-domain#day-0-custom-domain-on-free-reverse-proxy
 
 ## 5. Fix common failures
 
@@ -171,7 +169,7 @@ Native updaters work without an SDK, or use one of the 9 standalone Thoon SDKs f
 | Velopack offers nothing | Only `Setup.exe` was published | Publish the `-full.nupkg` |
 | The updater refuses the address | `http://` in the feed or a download address | Use `https://` for both |
 
-More messages and their fixes: https://thoon-docs.thoon.workers.dev/reference/updater-errors.md
+More messages and their fixes: https://docs.thoon.dev/reference/updater-errors.md
 
 ## 6. Prove that it works
 

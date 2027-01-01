@@ -8,7 +8,7 @@ Updates through `electron-updater` for macOS, Windows and Linux, published from 
 | `thoon.json` | Copy it to the root of the repository |
 | `.github/workflows/release.yml` | Copy it to the same path |
 
-Do people already have your app from GitHub Releases? Read [how to move](https://thoon-docs.thoon.workers.dev/updaters/electron#move-from-github-releases) before you change its address.
+Do people already have your app from GitHub Releases? Read [how to move](https://docs.thoon.dev/updaters/electron#move-from-github-releases) before you change its address.
 
 ## 1. Check for updates in the app
 
@@ -31,7 +31,7 @@ app.whenReady().then(() => {
 
 ## 2. Point the app at your feed
 
-[Install the CLI](https://thoon-docs.thoon.workers.dev/quickstart#1-install-the-cli), then run:
+[Install the CLI](https://docs.thoon.dev/quickstart#1-install-the-cli), then run:
 
 ```bash
 thoon init --config
@@ -39,7 +39,7 @@ thoon init --config
 
 It signs you in, creates or picks the project, and shows the change to `publish.url` before it writes anything. If your project is not called `desktop`, change `project` in the workflow too.
 
-Do you own a domain? Use it from the first version, also [on the Free plan](https://thoon-docs.thoon.workers.dev/hosting/custom-domain#day-0-custom-domain-on-free-reverse-proxy).
+Do you own a domain? Use it from the first version, also [on the Free plan](https://docs.thoon.dev/hosting/custom-domain#day-0-custom-domain-on-free-reverse-proxy).
 
 ## 3. Add the signing secrets
 
@@ -51,7 +51,7 @@ Do you own a domain? Use it from the first version, also [on the Free plan](http
 
 If your Windows certificate is on a hardware token or in a cloud service, replace the Windows build step with your provider's.
 
-Set `publisherName` to the name in the Windows certificate. Nothing checks who signed a Linux `.AppImage`, so [limit who can publish](https://thoon-docs.thoon.workers.dev/updaters/electron#what-electron-updater-checks).
+Set `publisherName` to the name in the Windows certificate. Nothing checks who signed a Linux `.AppImage`, so [limit who can publish](https://docs.thoon.dev/updaters/electron#what-electron-updater-checks).
 
 ## 4. Trust the repository
 
@@ -98,9 +98,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: thoon-dev/thoon/actions/check@v1
+      - uses: thoon-dev/thoon/actions/check@main
 ```
 
 ## Leave
@@ -109,6 +109,6 @@ jobs:
 thoon export-static --with-files --base-url https://dl.example.com/app --out ./static
 ```
 
-This writes the feeds and builds for your own server. [How to move installed copies](https://thoon-docs.thoon.workers.dev/hosting/leave-thoon).
+This writes the feeds and builds for your own server. [How to move installed copies](https://docs.thoon.dev/hosting/leave-thoon).
 
-If something fails, look up the message in [updater errors](https://thoon-docs.thoon.workers.dev/reference/updater-errors#electron-updater).
+If something fails, look up the message in [updater errors](https://docs.thoon.dev/reference/updater-errors#electron-updater).

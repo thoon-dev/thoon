@@ -13,10 +13,10 @@ jobs:
         runner: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci
@@ -38,7 +38,7 @@ jobs:
       - name: Build for Linux
         if: runner.os == 'Linux'
         run: npx electron-builder --linux --publish never
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ runner.os }}
           if-no-files-found: error
@@ -57,34 +57,33 @@ jobs:
       contents: read
       id-token: write # signs in to Thoon without a stored key
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # for release notes from your commits
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release
       # None of these needs an account
       - name: Check settings and keys
-        uses: thoon-dev/thoon/actions/check@v1
+        uses: thoon-dev/thoon/actions/check@main
       - name: Check macOS feed
-        uses: thoon-dev/thoon/actions/check@v1
+        uses: thoon-dev/thoon/actions/check@main
         with:
           feed: release/macOS/latest-mac.yml
           audit-keys: false
       - name: Check Windows feed
-        uses: thoon-dev/thoon/actions/check@v1
+        uses: thoon-dev/thoon/actions/check@main
         with:
           feed: release/Windows/latest.yml
           audit-keys: false
       - name: Check Linux feed
-        uses: thoon-dev/thoon/actions/check@v1
+        uses: thoon-dev/thoon/actions/check@main
         with:
           feed: release/Linux/latest-linux.yml
           audit-keys: false
       # Thoon writes its own latest*.yml, so those files are not uploaded
-      # Set api-url: https://thoon-api.thoon.workers.dev until api.thoon.dev is live
-      - uses: thoon-dev/thoon/actions/release@v1
+      - uses: thoon-dev/thoon/actions/release@main
         with:
           workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
           policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}

@@ -12,7 +12,7 @@ curl -fsSL https://api.thoon.dev/u/acme/mytool/install.sh | sh
 irm https://api.thoon.dev/u/acme/mytool/install.ps1 | iex
 ```
 
-The script picks the build for the system, checks its SHA-256, and installs it to `~/.local/bin` or `%LOCALAPPDATA%\Programs\mytool`. Set `THOON_INSTALL_DIR` to use another folder. The checksum finds a damaged download. It does not prove who made the file: [sign your archives](https://thoon-docs.thoon.workers.dev/updaters/cli-installers#sign-your-files) for that.
+The script picks the build for the system, checks its SHA-256, and installs it to `~/.local/bin` or `%LOCALAPPDATA%\Programs\mytool`. Set `THOON_INSTALL_DIR` to use another folder. The checksum finds a damaged download. It does not prove who made the file: [sign your archives](https://docs.thoon.dev/updaters/cli-installers#sign-your-files) for that.
 
 | File | What to do with it |
 | --- | --- |
@@ -21,7 +21,7 @@ The script picks the build for the system, checks its SHA-256, and installs it t
 
 ## 1. Create the project
 
-[Install the CLI](https://thoon-docs.thoon.workers.dev/quickstart#1-install-the-cli), then run:
+[Install the CLI](https://docs.thoon.dev/quickstart#1-install-the-cli), then run:
 
 ```bash
 thoon login
@@ -80,7 +80,7 @@ thoon distribute generate winget --license MIT --out ../winget-pkgs
 thoon distribute check
 ```
 
-These files name download addresses that must not expire, so first connect a bucket with a [permanent address](https://thoon-docs.thoon.workers.dev/hosting/storage#permanent-addresses-for-package-managers).
+These files name download addresses that must not expire, so first connect a bucket with a [permanent address](https://docs.thoon.dev/hosting/storage#permanent-addresses-for-package-managers).
 
 ## Check pull requests
 
@@ -94,9 +94,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: thoon-dev/thoon/actions/check@v1
+      - uses: thoon-dev/thoon/actions/check@main
 ```
 
 ## Leave
@@ -105,6 +105,6 @@ jobs:
 thoon export-static --with-files --base-url https://dl.example.com/mytool --out ./static
 ```
 
-This writes the install scripts and archives for your own server. [How to move](https://thoon-docs.thoon.workers.dev/hosting/leave-thoon).
+This writes the install scripts and archives for your own server. [How to move](https://docs.thoon.dev/hosting/leave-thoon).
 
-If something fails, look up the message in [updater errors](https://thoon-docs.thoon.workers.dev/reference/updater-errors#shell-and-powershell-installers).
+If something fails, look up the message in [updater errors](https://docs.thoon.dev/reference/updater-errors#shell-and-powershell-installers).
