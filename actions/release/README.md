@@ -17,10 +17,10 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the generated changelog needs the full history
-      - uses: thoon-dev/thoon/actions/release@v1
+      - uses: thoon-dev/thoon/actions/release@main
         with:
           workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
           policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}
@@ -55,11 +55,11 @@ jobs:
           - { runner: windows-latest, platform: windows, arch: x86_64, files: "dist/*.exe" }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # ... build into dist/ ...
-      - uses: thoon-dev/thoon/actions/release@v1
+      - uses: thoon-dev/thoon/actions/release@main
         with:
           workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
           policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}
@@ -74,7 +74,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: thoon-dev/thoon/actions/release@v1
+      - uses: thoon-dev/thoon/actions/release@main
         with:
           workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
           policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}
@@ -153,7 +153,7 @@ release:
     INPUT_ROLLOUT_PERCENTAGE: "10"
   before_script:
     - apt-get update && apt-get install -y --no-install-recommends git ca-certificates
-    - git clone --depth 1 --branch v1 https://github.com/thoon-dev/thoon.git /tmp/thoon
+    - git clone --depth 1 --branch main https://github.com/thoon-dev/thoon.git /tmp/thoon
   script:
     - bun run /tmp/thoon/actions/release/dist/index.mjs
 ```

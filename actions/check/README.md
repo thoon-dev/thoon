@@ -22,8 +22,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: thoon-dev/thoon/actions/check@v1
+      - uses: actions/checkout@v7
+      - uses: thoon-dev/thoon/actions/check@main
 ```
 
 If the app is in a subfolder, set `working-directory: apps/desktop`. Only that folder is checked then, also for keys.
@@ -41,8 +41,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: thoon-dev/thoon/actions/check@v1
+      - uses: actions/checkout@v7
+      - uses: thoon-dev/thoon/actions/check@main
         with:
           sarif-file: updater-check.sarif
       - uses: github/codeql-action/upload-sarif@v3
@@ -62,8 +62,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: thoon-dev/thoon/actions/check@v1
+      - uses: actions/checkout@v7
+      - uses: thoon-dev/thoon/actions/check@main
         with:
           live-url: https://updates.example.com/latest-mac.yml
 ```

@@ -1,8 +1,8 @@
 # Thoon
 
-Publish updates for desktop and command-line apps: Tauri, Electron, Sparkle, Velopack, and install scripts. This repository has the CLI binaries, the GitHub Actions, the agent skill and the starter templates.
+Infrastructure for client-installed software — desktop apps, CLIs, mobile, and embedded systems. Ship updates and custom updater pipelines with staged rollouts, Crash Guard, telemetry, and more. This repository contains the CLI binaries, GitHub Actions, agent skills, and starter templates.
 
-[Docs](https://thoon-docs.thoon.workers.dev) · [SDKs](#sdks) · [Examples](https://github.com/thoon-dev/examples)
+[Docs](https://docs.thoon.dev) · [SDKs](#sdks) · [Examples](https://github.com/thoon-dev/examples)
 
 ## CLI
 
@@ -26,16 +26,13 @@ thoon --version
 
 The binaries are not notarized by Apple or signed with Authenticode. `thoon lint` and `thoon audit` need no account.
 
-> [!IMPORTANT]
-> `api.thoon.dev`, the default address, is not live yet. Until it is, set `THOON_API_URL=https://thoon-api.thoon.workers.dev` for the CLI and `api-url: https://thoon-api.thoon.workers.dev` for the release action.
-
 ## GitHub Actions
 
 Check updater settings, feeds and exposed signing keys. No account or secrets needed:
 
 ```yaml
-- uses: actions/checkout@v4
-- uses: thoon-dev/thoon/actions/check@v1
+- uses: actions/checkout@v7
+- uses: thoon-dev/thoon/actions/check@main
 ```
 
 Publish a release when you push a tag, without a stored key:
@@ -46,10 +43,10 @@ permissions:
   id-token: write
 
 steps:
-  - uses: actions/checkout@v4
+  - uses: actions/checkout@v7
     with:
       fetch-depth: 0
-  - uses: thoon-dev/thoon/actions/release@v1
+  - uses: thoon-dev/thoon/actions/release@main
     with:
       workspace-id: ${{ vars.THOON_WORKSPACE_ID }}
       policy-id: ${{ vars.THOON_OIDC_POLICY_ID }}
