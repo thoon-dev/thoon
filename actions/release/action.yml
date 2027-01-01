@@ -129,6 +129,8 @@ runs:
 
     - id: release
       shell: bash
+      # Not in the checked repository, whose bunfig.toml and .env Bun would load
+      working-directory: ${{ github.action_path }}
       env:
         INPUT_WORKSPACE_ID: ${{ inputs.workspace-id }}
         INPUT_POLICY_ID: ${{ inputs.policy-id }}
@@ -159,4 +161,4 @@ runs:
         INPUT_NOTES: ${{ inputs.notes }}
         INPUT_GENERATE_CHANGELOG: ${{ inputs.generate-changelog }}
         INPUT_CHANGELOG_MODE: ${{ inputs.changelog-mode }}
-      run: bun run "$GITHUB_ACTION_PATH/dist/index.mjs"
+      run: bun --no-env-file run dist/index.mjs

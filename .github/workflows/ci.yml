@@ -4,31 +4,44 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  # As other repositories use them: from the tag, without this repository's files
   check:
+    timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - id: check
-        uses: thoon-dev/thoon/actions/check@v1
+        uses: ./actions/check
         with:
           working-directory: templates/electron-builder
       - shell: bash
-        run: test "${{ steps.check.outputs.ok }}" = true
+        env:
+          CHECK_OK: ${{ steps.check.outputs.ok }}
+        run: test "$CHECK_OK" = true
 
   release:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       # Nothing matches, so it ends before it signs in or uploads
       - id: release
-        uses: thoon-dev/thoon/actions/release@v1
+        uses: ./actions/release
         with:
           project: demo
           api-key: unused
@@ -36,4 +49,49 @@ jobs:
           append: true
           files: none/*
           if-no-files-found: ignore
-      - run: test "${{ steps.release.outputs.status }}" = skipped
+      - env:
+          RELEASE_STATUS: ${{ steps.release.outputs.status }}
+        run: test "$RELEASE_STATUS" = skipped
+
+  templates:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: check-electron
+        uses: ./actions/check
+        with:
+          working-directory: templates/electron-builder
+      - id: check-tauri
+        uses: ./actions/check
+        with:
+          working-directory: templates/tauri-v2
+      - id: check-sparkle
+        uses: ./actions/check
+        with:
+          working-directory: templates/sparkle-swift
+      - id: check-rust-cli
+        uses: ./actions/check
+        with:
+          working-directory: templates/rust-cli
+      - name: Assert template checks passed and validate JSON/YAML syntax
+        env:
+          ELECTRON_OK: ${{ steps.check-electron.outputs.ok }}
+          TAURI_OK: ${{ steps.check-tauri.outputs.ok }}
+          SPARKLE_OK: ${{ steps.check-sparkle.outputs.ok }}
+          RUST_CLI_OK: ${{ steps.check-rust-cli.outputs.ok }}
+        run: |
+          test "$ELECTRON_OK" = true
+          test "$TAURI_OK" = true
+          test "$SPARKLE_OK" = true
+          test "$RUST_CLI_OK" = true
+          bun -e '
+            for (const file of new Bun.Glob("templates/**/*.json").scanSync(".")) {
+              JSON.parse(await Bun.file(file).text());
+            }
+            for (const file of new Bun.Glob("templates/**/*.{yml,yaml}").scanSync(".")) {
+              Bun.YAML.parse(await Bun.file(file).text());
+            }
+          '
